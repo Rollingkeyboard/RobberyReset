@@ -36,7 +36,7 @@ int main(int argc,char** argv){
  a.notify=[](void*,const char* s){last=s;};
  a.log=[](void*,int,const char* s){cout<<s<<endl;};
  a.get_player_position=[](void*,float* p){++reads;p[0]=x;p[1]=y;p[2]=0;return ready?0:1;};
- assert(init(&a)==0&&events.size()==3&&actions.size()==35);
+ assert(init(&a)==0&&events.size()==6&&actions.size()==41);
  auto press=[](string k,int m=4){actions.at(to_string(m)+k)(nullptr);};
  press("Scan Nearby");assert(last.find("unavailable")!=string::npos);ready=true;
  press("Scan Nearby");assert(last.find("L341")!=string::npos);
@@ -49,7 +49,7 @@ int main(int argc,char** argv){
  ifstream log(path/"observations.tsv");string line;
  for(auto label:{"before","robbed","wanted:0->2","autosave","unavailable","available"}){
  assert(getline(log,line)&&line.find(string("\tL341\t")+label+"\t")!=string::npos);}
- assert(!getline(log,line));assert(string(i.version)=="0.3.1");
+ assert(!getline(log,line));assert(string(i.version)=="0.4.0");
  ready=false;reads=0;
  const char* names[]={"June Warehouse","Brooks Boatworks","Stash House","Kingpin Bowling","La Cascara Motel","Fishing Shacks","Sunrise RV Park","Manatee Motel"};
  const char* aliases[]={"june","brooks","stash","kingpin","cascara","fishing","sunrise","manatee"};
@@ -58,8 +58,11 @@ int main(int argc,char** argv){
 
   int m=j<5?2:3;selectSite[m](nullptr,j<5?j:j-5);
   press("Preview Site",m);assert(last=="Preview: "+string(names[j])+" | unknown | guards ? loot ?");
+  for(auto key:{"Check Site Timers","Reset Site Timers","Reset Gang Timers"}){
+   press(key,m);assert(last.find("unavailable")!=string::npos);
+  }
   press("Read Live Site",m);assert(last.find("unavailable")!=string::npos);
-  press("Select Site Reset",m);assert(target()==aliases[j]);
+  press("Offline Site Export",m);assert(target()==aliases[j]);
   press("Mark Cleared",m);press("Mark On Cooldown",m);
  }
  selectSite[2](nullptr,1);press("Mark Ready",2);
@@ -67,12 +70,12 @@ int main(int argc,char** argv){
  press("Preview Entire Gang",3);assert(last.find("fishing cooldown")!=string::npos&&last.find("brooks")==string::npos);
  press("Guards Present",3);press("Loot Empty",3);
  fs::remove(root/"locations.txt");actions.clear();menu=0;
- assert(init(&a)==0&&actions.size()==28);
+ assert(init(&a)==0&&actions.size()==34);
  selectSite[3](nullptr,2);press("Preview Site",3);assert(last.find("guards yes loot no")!=string::npos);
  press("Forget Report",3);assert(last.find("unknown")!=string::npos);
  press("Read Live Gang",3);assert(last.find("unavailable")!=string::npos);
- press("Select Gang Reset",2);assert(target()=="kolt");
- press("Select Gang Reset",3);assert(target()=="kingfishers");
+ press("Offline Gang Export",2);assert(target()=="kolt");
+ press("Offline Gang Export",3);assert(target()=="kingfishers");
  assert(reads==0);
  cout<<"PASS"<<endl;FreeLibrary(lib);
 }

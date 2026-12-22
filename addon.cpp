@@ -95,8 +95,13 @@ void mark(const char* label,bool finish){
  if(finish)tracked=-1;
 }
 void cancel(void*){if(tracked>=0){record("cancel");tracked=-1;say("Observation cancelled");}}
+}
+namespace rr4 {void guard(unsigned);}
+namespace {
 void event(void*,const KeroEventV1* e){
- if(tracked<0||!e)return;
+ if(!e)return;
+ rr4::guard(e->type);
+ if(tracked<0)return;
  if(e->type==KEROSENE_EVENT_WANTED_CHANGED&&e->data&&e->data_size>=sizeof(KeroWantedEventV1)){
   auto v=static_cast<const KeroWantedEventV1*>(e->data);
   record("wanted:"+to_string(v->was)+"->"+to_string(v->level));
@@ -130,13 +135,14 @@ live::Hook getHook(){
  h.call=resolveHook<decltype(h.call)>(module,"nativeCall");
  return h;
 }
+#include "runtime.hpp"
 #include "operations.hpp"
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_info(KeroseneAddonInfoV1* o){
  if(!o)return KEROSENE_BAD_ARG;
  o->abi_major=1;o->abi_minor=3;
  snprintf(o->id,sizeof o->id,"io.github.rollingkeyboard.robberyreset");
  snprintf(o->name,sizeof o->name,"Illegal Operations");
- snprintf(o->version,sizeof o->version,"0.3.1"); return KEROSENE_OK;
+ snprintf(o->version,sizeof o->version,"0.4.0"); return KEROSENE_OK;
 }
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* a){
  if(!a||a->abi_major!=1||a->abi_minor<3||!KEROSENE_API_HAS(a,get_player_position)||!a->get_player_position||
@@ -164,8 +170,12 @@ extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const Keros
  !add("Mark Available Again","Record a successful retry and end tracking.",[](void*){mark("available",true);})||
  !add("Cancel Observation","Stop tracking this store.",cancel))return KEROSENE_ERROR;
  }
- if(a->subscribe)for(auto type:{KEROSENE_EVENT_WANTED_CHANGED,KEROSENE_EVENT_SAVE_DONE,KEROSENE_EVENT_PLAYER_SPAWNED})
- if(!a->subscribe(c,type,event,nullptr))logline("Event unavailable: "+to_string(type));
- logline("RR3 Illegal Operations 0.3.1 ready: 5 Kolt and 3 Kingfishers locations, "+to_string(sites.size())+" store candidates, live progress probe, offline timer selection only");
+ rr4::pending={};rr4::later={};rr4::saving=false;
+ rr4::enabled=a->register_tick&&a->subscribe&&a->register_tick(c,rr4::tick,nullptr)==KEROSENE_OK;
+ if(a->subscribe)for(auto type:{KEROSENE_EVENT_WANTED_CHANGED,KEROSENE_EVENT_SAVE_DONE,KEROSENE_EVENT_PLAYER_SPAWNED,
+      KEROSENE_EVENT_SAVE_STARTED,KEROSENE_EVENT_MISSION_STARTED,KEROSENE_EVENT_EFFECTS_OFF})
+ if(a->subscribe(c,type,event,nullptr)<=0){rr4::enabled=false;logline("Event unavailable: "+to_string(type));}
+ logline(std::string("RR4 runtime checks ")+(rr4::enabled?"available":"disabled"));
+ logline("RR4 Illegal Operations 0.4.0 ready: 5 Kolt and 3 Kingfishers locations, "+to_string(sites.size())+" store candidates, experimental live timers");
  return KEROSENE_OK;
 }

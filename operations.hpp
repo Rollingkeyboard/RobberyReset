@@ -120,16 +120,27 @@ bool Gang<Begin,End>::build(const KeroseneApiV1* a,KeroMenu root,const char* nam
  if(!a->add_list(a->context,m,"Operation","Select by name from anywhere.",names,End-Begin,0,
  [](void*,int v){if(v>=0&&v<End-Begin)selected=Begin+v;},nullptr))return false;
  auto add=[&](const char* l,const char* d,KeroActionFn fn){return a->add_action(a->context,m,l,d,fn,nullptr);};
- return add("Read Live Site","Read progress and active scripts. Does not change cooldown.",[](void*){
+ return add("Check Site Timers","Read only. See RR4 in ViceHook.log for values.",[](void*){
+   rr4::start({points[selected].owner},false,points[selected].name);
+ })
+ &&add("Reset Site Timers","Experimental. Zero cooldown, recovery and restock for the selected site.",[](void*){
+   rr4::start({points[selected].owner},true,points[selected].name);
+ })
+ &&add("Reset Gang Timers","Experimental. Reset registered sites in this gang anywhere. Use a backup save.",[](void*){
+   vector<uint32_t> owners;
+   for(int i=Begin;i<End;++i)owners.push_back(points[i].owner);
+   rr4::start(owners,true,title);
+ })
+ &&add("Read Live Site","Read progress and active scripts. Does not change cooldown.",[](void*){
    inspect(selected,selected+1,"site");
  })
  &&add("Read Live Gang","Read all site progress for this gang. No range limit.",[](void*){
    inspect(Begin,End,"gang");
  })
- &&add("Select Site Reset","Offline export only. Replaces previous selection.",[](void*){
+ &&add("Offline Site Export","Offline export only. Replaces previous selection.",[](void*){
    requestReset(points[selected].id,points[selected].name);
  })
- &&add("Select Gang Reset","Offline export only. Select all sites of this gang at any distance.",[](void*){
+ &&add("Offline Gang Export","Offline export only. Select all sites of this gang at any distance.",[](void*){
    requestReset(Begin==0?"kolt":"kingfishers",title);
  })
  &&add("Preview Site","Check a single target and last report. No reset.",[](void*){

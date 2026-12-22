@@ -1,6 +1,12 @@
-# Robbery Reset 0.3.0 - Illegal Operations (offline prototype)
+# Robbery Reset 0.3.1 - Illegal Operations (read-only live diagnostics)
 
-Kerosene 0.14.2-alpha story mode. The ASI selects a target only. No live reset or Darner binary save import is available. Do not install this build expecting the menu alone to refresh raids.
+Kerosene 0.14.2-alpha story mode. The ASI reads live progress and selects offline targets. No live reset or Darner binary save import is available. Do not install this build expecting the menu alone to refresh raids.
+
+## Live diagnostics on build 1794606036
+
+Close Darner and run .\Install.ps1. Use F6 > Addons > Illegal Operations, select the gang and operation. Press Read Live Site before the raid, during it and while on cooldown. Read Live Gang samples every listed owner of the selected gang. Neither requires coordinates. Check ViceHook.log for RR31 progress, baseline script hashes and later script changes. The previous sample is per location in this addon session. Avoid switching save slots between samples. Other activity can also change scripts.
+
+Unknown progress is marked with ?. Completion and successful hits are permanent stats. Neither measures remaining cooldown. The plugin never writes them. Live checks use [ViceHook](https://github.com/0x000NULL/vicehook/blob/main/docs/PLUGINS.md) and the [stat query convention](https://github.com/dimouch-design/Leonida-Map-Tracker/blob/3f260bda628bfda36998a98b679f91ceaa69fbd8/native-overlay/src/dllmain.cpp).
 
 ## Offline timer editing
 
@@ -44,6 +50,8 @@ Kerosene/addons/io.github.rollingkeyboard.robberyreset/observations.tsv contains
 
 Build with x64 MinGW-w64:
     g++ -std=c++17 -O2 -Wall -Wextra -static -shared -s addon.cpp -o RobberyReset.asi
+    g++ -std=c++17 -static test_live.cpp -o test_live.exe
+    .\test_live.exe
     g++ -std=c++17 -static test.cpp -o test.exe
     .\test.exe "path\to\Kerosene\locations.txt"
 

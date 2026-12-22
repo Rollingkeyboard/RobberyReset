@@ -104,13 +104,39 @@ void event(void*,const KeroEventV1* e){
  else if(e->type==KEROSENE_EVENT_PLAYER_SPAWNED)record("spawn");
 }
 }
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include "live.hpp"
+template<typename T> T resolveHook(HMODULE module,const char* name){
+ auto addr=GetProcAddress(module,name);
+ T fn{};
+ static_assert(sizeof(fn)==sizeof(addr));
+ std::memcpy(&fn,&addr,sizeof(fn));
+ return fn;
+}
+live::Hook getHook(){
+ auto module=GetModuleHandleW(L"ViceHook.dll");
+ if(!module)return {};
+ live::Hook h{};
+ h.version=resolveHook<decltype(h.version)>(module,"getGameVersion");
+ h.known=resolveHook<decltype(h.known)>(module,"gameStoryKnown");
+ h.scripts=resolveHook<decltype(h.scripts)>(module,"scriptList");
+ h.exists=resolveHook<decltype(h.exists)>(module,"nativeExists");
+ h.init=resolveHook<decltype(h.init)>(module,"nativeInit");
+ h.push=resolveHook<decltype(h.push)>(module,"nativePush64");
+ h.call=resolveHook<decltype(h.call)>(module,"nativeCall");
+ return h;
+}
 #include "operations.hpp"
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_info(KeroseneAddonInfoV1* o){
  if(!o)return KEROSENE_BAD_ARG;
  o->abi_major=1;o->abi_minor=3;
  snprintf(o->id,sizeof o->id,"io.github.rollingkeyboard.robberyreset");
  snprintf(o->name,sizeof o->name,"Illegal Operations");
- snprintf(o->version,sizeof o->version,"0.3.0"); return KEROSENE_OK;
+ snprintf(o->version,sizeof o->version,"0.3.1"); return KEROSENE_OK;
 }
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* a){
  if(!a||a->abi_major!=1||a->abi_minor<3||!KEROSENE_API_HAS(a,get_player_position)||!a->get_player_position||
@@ -140,6 +166,6 @@ extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const Keros
  }
  if(a->subscribe)for(auto type:{KEROSENE_EVENT_WANTED_CHANGED,KEROSENE_EVENT_SAVE_DONE,KEROSENE_EVENT_PLAYER_SPAWNED})
  if(!a->subscribe(c,type,event,nullptr))logline("Event unavailable: "+to_string(type));
- logline("RR3 Illegal Operations 0.3.0 ready: 5 Kolt and 3 Kingfishers locations, "+to_string(sites.size())+" store candidates, offline timer selection only");
+ logline("RR3 Illegal Operations 0.3.1 ready: 5 Kolt and 3 Kingfishers locations, "+to_string(sites.size())+" store candidates, live progress probe, offline timer selection only");
  return KEROSENE_OK;
 }

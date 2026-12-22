@@ -1,17 +1,17 @@
 #pragma once
-// Kerosene 1.3. These are local notebook IDs, not script globals or game IDs.
+// Kerosene 1.3. Aliases index local notes. Owner IDs select story progress stats.
 namespace ops {
 using namespace std;
-struct Point { const char* id; const char* name; double x,y; };
+struct Point { const char* id; const char* name; uint32_t owner; double x,y; };
 constexpr Point points[]={
- {"june","June Warehouse",-6502,3562},
- {"brooks","Brooks Boatworks",-6565,4334},
- {"stash","Stash House",-6364,4323},
- {"kingpin","Kingpin Bowling",-6393,3223},
- {"cascara","La Cascara Motel",-6878,3955},
- {"fishing","Fishing Shacks",-4503,-4431},
- {"sunrise","Sunrise RV Park",-3477,-4494},
- {"manatee","Manatee Motel",-3009,-4114}
+ {"june","June Warehouse",0x3953cce8,-6502,3562},
+ {"brooks","Brooks Boatworks",0x56e1500e,-6565,4334},
+ {"stash","Stash House",0x4a01380e,-6364,4323},
+ {"kingpin","Kingpin Bowling",0xab25ee93,-6393,3223},
+ {"cascara","La Cascara Motel",0xd07a0139,-6878,3955},
+ {"fishing","Fishing Shacks",0x2e7a0f25,-4503,-4431},
+ {"sunrise","Sunrise RV Park",0x96c8a5c5,-3477,-4494},
+ {"manatee","Manatee Motel",0x0043448f,-3009,-4114}
 };
 constexpr int count=int(size(points));
 struct Note {
@@ -19,6 +19,37 @@ struct Note {
  long long cleared=0,latest=0;
 };
 Note notes[count];
+live::Snapshot previous[count];
+void inspect(int first,int end,const char* phase){
+ auto h=getHook();
+ live::Snapshot now;
+ if(!now.capture(h)){
+  say("Live stats unavailable. Check ViceHook and story build. No changes.");
+  return;
+ }
+ std::string summary;
+ for(int i=first;i<end;++i){
+  auto& p=points[i];
+  auto d=h.read(p.owner,live::discovered);
+  auto c=h.read(p.owner,live::cleared);
+  auto n=h.read(p.owner,live::hits);
+  std::string line=std::string(p.name)+" discovered="+d+" cleared="+c+" hits="+n;
+  logline(std::string("RR31 ")+phase+" "+line);
+  auto delta=now.difference(previous[i]);
+  std::string label=previous[i].running.empty()?"baseline":"delta";
+  std::istringstream items(delta);
+  std::string token,chunk;
+  while(items>>token){
+   chunk+=" "+token;
+   if(chunk.size()>=180){logline("RR31 "+std::string(p.id)+" "+label+chunk);chunk.clear();}
+  }
+  if(!chunk.empty())logline("RR31 "+std::string(p.id)+" "+label+chunk);
+  previous[i]=now;
+  if(end-first==1)summary=line;
+  else summary+=std::string(p.id)+"="+n+" ";
+ }
+ say(end-first==1?summary:"Hits: "+summary+"Details in ViceHook.log");
+}
 fs::path file;
 template<int Begin,int End> struct Gang {
  static_assert(Begin>=0 && Begin<End && End<=count);
@@ -43,6 +74,7 @@ void apply(Note& n,const string& action,long long when){
 void loadNotes(const fs::path& dir){
  file=dir/"operations-v2.tsv";Kolt::selected=0;Fish::selected=5;
  for(auto& n:notes)n=Note{};
+ for(auto& snapshot:previous)snapshot.running.clear();
  ifstream in(file);string line;
  while(getline(in,line)){
   istringstream row(line);long long when;string id,action;
@@ -88,7 +120,13 @@ bool Gang<Begin,End>::build(const KeroseneApiV1* a,KeroMenu root,const char* nam
  if(!a->add_list(a->context,m,"Operation","Select by name from anywhere.",names,End-Begin,0,
  [](void*,int v){if(v>=0&&v<End-Begin)selected=Begin+v;},nullptr))return false;
  auto add=[&](const char* l,const char* d,KeroActionFn fn){return a->add_action(a->context,m,l,d,fn,nullptr);};
- return add("Select Site Reset","Offline export only. Replaces previous selection.",[](void*){
+ return add("Read Live Site","Read progress and active scripts. Does not change cooldown.",[](void*){
+   inspect(selected,selected+1,"site");
+ })
+ &&add("Read Live Gang","Read all site progress for this gang. No range limit.",[](void*){
+   inspect(Begin,End,"gang");
+ })
+ &&add("Select Site Reset","Offline export only. Replaces previous selection.",[](void*){
    requestReset(points[selected].id,points[selected].name);
  })
  &&add("Select Gang Reset","Offline export only. Select all sites of this gang at any distance.",[](void*){

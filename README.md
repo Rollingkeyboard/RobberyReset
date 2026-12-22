@@ -1,8 +1,26 @@
-# Robbery Reset 0.2.1 - Illegal Operations
+# Robbery Reset 0.3.0 - Illegal Operations (offline prototype)
 
-Story-mode Kerosene 0.14.2-alpha observation addon. No game cooldown, reward, clock, or save is modified. No automatic game-state detection. Close Darner and run .\Install.ps1 with the tested binary, or copy your own build next to Kerosene.asi. Use .\Install.ps1 -Remove to remove the tested build only.
+Kerosene 0.14.2-alpha story mode. The ASI selects a target only. No live reset or Darner binary save import is available. Do not install this build expecting the menu alone to refresh raids.
 
-F6 > Addons > Illegal Operations. Choose Kolt & Associates (5) or Kingfishers (3). Operation selects a site by name. Preview Site and Preview Entire Gang list targets without modifying the game. No gang action reads player position or the store radius. Resetting the actual game cooldown is not implemented.
+## Offline timer editing
+
+Use a separate plaintext JSON export from a compatible editor. Keep your original save. No compatible import/export path has been verified for Darner. Do not rename a raw save to JSON. Python 3.10+ needs no additional packages.
+
+    python reset.py export.json --target june
+    python reset.py export.json --target kolt --output kolt-reset.json
+    python reset.py export.json --target kingfishers --output fish-reset.json
+
+The first command previews a single site. Add --output with a new .json filename to write a copy. The other commands process all five or three sites. Single-site aliases in menu order are june, brooks, stash, kingpin, cascara, fishing, sunrise and manatee.
+
+Optional selector: close Darner and run .\Install.ps1. In F6 > Addons > Illegal Operations choose a gang and Operation, then Select Site Reset or Select Gang Reset. Use --menu instead of --target NAME in the commands above. The latest selection persists in reset-v3.txt in the addon data directory across saves. Preview before writing. Use .\Install.ps1 -Remove to uninstall the ASI. Gang actions never query coordinates. Store scanning remains separate.
+
+Inputs may contain Enterprises.Data directly, a wrapped CodeSaveBlock or a CodeSaveBlocks list, using names or $0x keys. All selected IDs must occur exactly once. Only present attack, robbery, cooldown, recovery, recovery type and restock values are zeroed. The optional Cooldowns.CooldownGroups parallel Names and ExpireTimes layout is experimental. Only matching IDs are processed. If absent, shared cooldowns remain unverified. Unsupported layouts fail before writing. No changes to completion flags, tasks, loot, global time or store data. Actual respawn depends on game logic and has not been verified.
+
+References for [site IDs](https://github.com/NotHGM/gta6-hash-database/blob/main/data/save/gang_operations.tsv), [timer fields](https://github.com/NexusRisen/Vice-Custom/blob/b21d3e2cce8a7c5222d2a90389e9f6806be77757/engine/worldstate.py) and [group observations](https://github.com/NotHGM/save-garage/blob/ebad89a7f68daa5a670082b6d8c63e228e199aa1/engine/gangs.py).
+
+Run synthetic export tests with python -B -m unittest -v test_reset.
+
+## Observations
 
 Kingfishers: Fishing Shacks, Sunrise RV Park, Manatee Motel ([reference](https://gta6gps.com/map/places/kingfishers-fishing-shacks)).
 

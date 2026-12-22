@@ -110,7 +110,7 @@ extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_info(KeroseneAdd
  o->abi_major=1;o->abi_minor=3;
  snprintf(o->id,sizeof o->id,"io.github.rollingkeyboard.robberyreset");
  snprintf(o->name,sizeof o->name,"Illegal Operations");
- snprintf(o->version,sizeof o->version,"0.2.1"); return KEROSENE_OK;
+ snprintf(o->version,sizeof o->version,"0.3.0"); return KEROSENE_OK;
 }
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* a){
  if(!a||a->abi_major!=1||a->abi_minor<3||!KEROSENE_API_HAS(a,get_player_position)||!a->get_player_position||
@@ -140,6 +140,6 @@ extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const Keros
  }
  if(a->subscribe)for(auto type:{KEROSENE_EVENT_WANTED_CHANGED,KEROSENE_EVENT_SAVE_DONE,KEROSENE_EVENT_PLAYER_SPAWNED})
  if(!a->subscribe(c,type,event,nullptr))logline("Event unavailable: "+to_string(type));
- logline("RR2 Illegal Operations 0.2.1 ready: 5 Kolt and 3 Kingfishers locations, "+to_string(sites.size())+" store candidates, manual observations only");
+ logline("RR3 Illegal Operations 0.3.0 ready: 5 Kolt and 3 Kingfishers locations, "+to_string(sites.size())+" store candidates, offline timer selection only");
  return KEROSENE_OK;
 }

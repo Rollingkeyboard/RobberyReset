@@ -66,6 +66,19 @@ void markAt(int i,const char* action){
  logline(string("RR2 manual ")+action+" "+detail(i));say(detail(i));
 }
 
+void requestReset(const char* scope,const char* label){
+ auto dest=file.parent_path()/"reset-v3.txt";
+ auto tmp=file.parent_path()/"reset-v3.tmp";
+ ofstream out(tmp,ios::trunc);
+ out<<scope<<'\n';
+ out.close();
+ error_code ec;
+ if(out)fs::rename(tmp,dest,ec);
+ if(!out||ec){say("Cannot save selection. Check addon folder.");return;}
+ string msg=string("Selected ")+label+". Run reset.py on an export. No live changes.";
+ logline("RR3 "+msg);say(msg);
+}
+
 template<int Begin,int End>
 bool Gang<Begin,End>::build(const KeroseneApiV1* a,KeroMenu root,const char* name){
  title=name;
@@ -75,7 +88,13 @@ bool Gang<Begin,End>::build(const KeroseneApiV1* a,KeroMenu root,const char* nam
  if(!a->add_list(a->context,m,"Operation","Select by name from anywhere.",names,End-Begin,0,
  [](void*,int v){if(v>=0&&v<End-Begin)selected=Begin+v;},nullptr))return false;
  auto add=[&](const char* l,const char* d,KeroActionFn fn){return a->add_action(a->context,m,l,d,fn,nullptr);};
- return add("Preview Site","Check a single target and last report. No reset.",[](void*){
+ return add("Select Site Reset","Offline export only. Replaces previous selection.",[](void*){
+   requestReset(points[selected].id,points[selected].name);
+ })
+ &&add("Select Gang Reset","Offline export only. Select all sites of this gang at any distance.",[](void*){
+   requestReset(Begin==0?"kolt":"kingfishers",title);
+ })
+ &&add("Preview Site","Check a single target and last report. No reset.",[](void*){
    auto msg="Preview: "+detail(selected);say(msg);logline("RR2 "+msg);
  })
  &&add("Preview Entire Gang","List every target in this gang. No reset.",[](void*){

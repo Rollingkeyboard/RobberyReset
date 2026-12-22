@@ -1,19 +1,23 @@
-# Robbery Reset 0.2.0 - Illegal Operations
+# Robbery Reset 0.2.1 - Illegal Operations
 
 Story-mode Kerosene 0.14.2-alpha observation addon. No game cooldown, reward, clock, or save is modified. No automatic game-state detection. Close Darner and run .\Install.ps1 with the tested binary, or copy your own build next to Kerosene.asi. Use .\Install.ps1 -Remove to remove the tested build only.
 
-F6 > Addons > Illegal Operations. Check Operation reports 2D distance and the last manual note. Verify the name before marking. Nearest allows marking within 90 m. A named operation permits 150 m. Approximate Kolt & Associates locations from GTA6 GPS:
+F6 > Addons > Illegal Operations. Choose Kolt & Associates (5) or Kingfishers (3). Operation selects a site by name. Preview Site and Preview Entire Gang list targets without modifying the game. No gang action reads player position or the store radius. Resetting the actual game cooldown is not implemented.
+
+Kingfishers: Fishing Shacks, Sunrise RV Park, Manatee Motel ([reference](https://gta6gps.com/map/places/kingfishers-fishing-shacks)).
+
+Kolt & Associates:
 - [June Warehouse](https://gta6gps.com/map/places/kolts-and-associates-june-warehouse)
 - [Brooks Boatworks](https://gta6gps.com/map/places/kolts-and-associates-brooks-boatworks)
 - [Stash House](https://gta6gps.com/map/places/kolts-and-associates-stash-house)
 - [Kingpin Bowling](https://gta6gps.com/map/places/kolts-and-associates-kingpin-bowling)
 - [La Cascara Motel](https://gta6gps.com/map/places/kolts-and-associates-la-cascara-motel)
 
-Mark Cleared starts a new observation. Mark On Cooldown works even if cleared before installation. Mark Ready records a confirmed return. Mark Cleared and Mark Ready clear earlier guard and loot notes, so record those separately afterwards. All Five Reports writes detail to ViceHook.log.
+Mark Cleared starts a new observation. Mark On Cooldown works even if cleared before installation. Mark Ready records a confirmed return. Mark Cleared and Mark Ready clear earlier guard and loot notes, so record those separately afterwards. Preview Entire Gang writes detail to ViceHook.log.
 
-Kerosene/addons/io.github.rollingkeyboard.robberyreset/operations-v2.tsv records Unix seconds, site alias, action and XYZ. Minutes since clearing are real time including time outside the game. Records span save slots. Forget Report clears one local summary but retains the journal history.
+Kerosene/addons/io.github.rollingkeyboard.robberyreset/operations-v2.tsv records Unix seconds, site alias, action and a remote marker (older entries have XYZ). Minutes since clearing are real time including time outside the game. Records span save slots. Forget Report clears one local summary but retains the journal history.
 
-## Optional Store Diagnostics submenu
+## Optional Nearby Stores submenu
 Scan Nearby uses horizontal distance and the local Kerosene locations.txt list. The first ten candidate markers go to ViceHook.log. Adjust Store # and scan again if needed. Map markers are approximate and do not establish whether a location can be robbed. Fixes and custom coordinate overrides are not applied.
 
 Start Observation within 75 m, confirm the name and mark Robbed after the event. Check Distance away from the store, then return. Mark Unavailable on a failed retry and Mark Available Again when it refreshes. Only the latter closes the observation. Cancel if the wrong marker was selected. Tracking ends when the plugin unloads.

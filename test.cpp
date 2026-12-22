@@ -12,7 +12,7 @@ static map<unsigned,KeroEventFn> events;
 static string dir,last;
 static bool ready=false;
 static float x=-1992.7f,y=-5344.9f;
-static KeroIntFn selectSite;
+static KeroIntFn selectSite[5]; static unsigned menu=0,reads=0;
 int main(int argc,char** argv){
  assert(argc==2);
  auto lib=LoadLibraryW(L".\\RobberyReset.asi");assert(lib);
@@ -26,18 +26,18 @@ int main(int argc,char** argv){
  KeroseneApiV1 a{};a.size=sizeof(a);a.abi_major=1;a.abi_minor=2;
  assert(init(&a)==KEROSENE_UNSUPPORTED_ABI);a.abi_minor=3;
  a.get_data_dir=[](void*,char* p,uint32_t n){return int(snprintf(p,n,"%s",dir.c_str())>=int(n));};
- a.menu_create=[](void*,const char*){return 1u;};
- a.add_list=[](void*,KeroMenu,const char*,const char*,const char*const* opts,unsigned n,int initial,KeroIntFn cb,void*){
- assert(n==6&&initial==0&&string(opts[1])=="June Warehouse");selectSite=cb;return 1u;};
+ a.menu_create=[](void*,const char*){return ++menu;};
+ a.add_list=[](void*,KeroMenu m,const char*,const char*,const char*const* opts,unsigned n,int initial,KeroIntFn cb,void*){
+ assert(n==(m==2?5u:3u)&&initial==0&&string(opts[0])==(m==2?"June Warehouse":"Fishing Shacks"));selectSite[m]=cb;return 1u;};
  a.add_link=[](void*,KeroMenu,const char*,const char*,KeroMenu){return 1u;};
  a.add_int=[](void*,KeroMenu,const char*,const char*,int,int,int,int,const char*,KeroIntFn,void*){return 1u;};
- a.add_action=[](void*,KeroMenu,const char* k,const char*,KeroActionFn fn,void*){actions[k]=fn;return 1u;};
+ a.add_action=[](void*,KeroMenu m,const char* k,const char*,KeroActionFn fn,void*){actions[to_string(m)+k]=fn;return 1u;};
  a.subscribe=[](void*,unsigned k,KeroEventFn fn,void*){events[k]=fn;return 1;};
  a.notify=[](void*,const char* s){last=s;};
  a.log=[](void*,int,const char* s){cout<<s<<endl;};
- a.get_player_position=[](void*,float* p){p[0]=x;p[1]=y;p[2]=0;return ready?0:1;};
- assert(init(&a)==0&&events.size()==3&&actions.size()==17);
- auto press=[](string k){actions.at(k)(nullptr);};
+ a.get_player_position=[](void*,float* p){++reads;p[0]=x;p[1]=y;p[2]=0;return ready?0:1;};
+ assert(init(&a)==0&&events.size()==3&&actions.size()==27);
+ auto press=[](string k,int m=4){actions.at(to_string(m)+k)(nullptr);};
  press("Scan Nearby");assert(last.find("unavailable")!=string::npos);ready=true;
  press("Scan Nearby");assert(last.find("L341")!=string::npos);
  press("Start Observation");press("Mark Available Again");assert(last=="Mark Robbed first.");
@@ -49,23 +49,22 @@ int main(int argc,char** argv){
  ifstream log(path/"observations.tsv");string line;
  for(auto label:{"before","robbed","wanted:0->2","autosave","unavailable","available"}){
  assert(getline(log,line)&&line.find(string("\tL341\t")+label+"\t")!=string::npos);}
- assert(!getline(log,line));assert(string(i.version)=="0.2.0");
- const float loc[][2]={{-6502,3562},{-6565,4334},{-6364,4323},{-6393,3223},{-6878,3955}};
- const char* names[]={"June Warehouse","Brooks Boatworks","Stash House","Kingpin Bowling","La Cascara Motel"};
- for(int j=0;j<5;j++){
-  x=loc[j][0];y=loc[j][1];press("Check Operation");
-  assert(last.find(names[j])==0&&last.find("unknown")!=string::npos);
-  press("Mark Cleared");press("Mark On Cooldown");assert(last.find("cooldown")!=string::npos);
+ assert(!getline(log,line));assert(string(i.version)=="0.2.1");
+ ready=false;reads=0;
+ const char* names[]={"June Warehouse","Brooks Boatworks","Stash House","Kingpin Bowling","La Cascara Motel","Fishing Shacks","Sunrise RV Park","Manatee Motel"};
+ for(int j=0;j<8;j++){
+  int m=j<5?2:3;selectSite[m](nullptr,j<5?j:j-5);
+  press("Preview Site",m);assert(last=="Preview: "+string(names[j])+" | unknown | guards ? loot ?");
+  press("Mark Cleared",m);press("Mark On Cooldown",m);
  }
- x=-6465;y=4329;press("Mark Ready");assert(last.find("Too far")==0);
- selectSite(nullptr,2);press("Mark Ready");assert(last.find("Brooks Boatworks")==0);
- selectSite(nullptr,3);press("Check Operation");assert(last.find("cooldown")!=string::npos);
- x=-6502;y=3562;press("Mark Ready");assert(last.find("Too far")==0);
- selectSite(nullptr,0);press("Guards Present");press("Loot Empty");
- fs::remove(root/"locations.txt");actions.clear();
- assert(init(&a)==0&&actions.size()==10);
- press("Check Operation");assert(last.find("guards yes loot no")!=string::npos);
- press("All Five Reports");assert(last.find("brooks ready")!=string::npos&&last.find("stash cooldown")!=string::npos);
- press("Forget Report");assert(last.find("unknown")!=string::npos);
+ selectSite[2](nullptr,1);press("Mark Ready",2);
+ press("Preview Entire Gang",2);assert(last.find("brooks ready")!=string::npos&&last.find("stash cooldown")!=string::npos&&last.find("fishing")==string::npos);
+ press("Preview Entire Gang",3);assert(last.find("fishing cooldown")!=string::npos&&last.find("brooks")==string::npos);
+ press("Guards Present",3);press("Loot Empty",3);
+ fs::remove(root/"locations.txt");actions.clear();menu=0;
+ assert(init(&a)==0&&actions.size()==20);
+ selectSite[3](nullptr,2);press("Preview Site",3);assert(last.find("guards yes loot no")!=string::npos);
+ press("Forget Report",3);assert(last.find("unknown")!=string::npos);
+ assert(reads==0);
  cout<<"PASS"<<endl;FreeLibrary(lib);
 }

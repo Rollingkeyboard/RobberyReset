@@ -104,25 +104,29 @@ void event(void*,const KeroEventV1* e){
  else if(e->type==KEROSENE_EVENT_PLAYER_SPAWNED)record("spawn");
 }
 }
+#include "operations.hpp"
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_info(KeroseneAddonInfoV1* o){
  if(!o)return KEROSENE_BAD_ARG;
  o->abi_major=1;o->abi_minor=3;
  snprintf(o->id,sizeof o->id,"io.github.rollingkeyboard.robberyreset");
- snprintf(o->name,sizeof o->name,"Robbery Reset - Diagnostics");
- snprintf(o->version,sizeof o->version,"0.1.0"); return KEROSENE_OK;
+ snprintf(o->name,sizeof o->name,"Illegal Operations");
+ snprintf(o->version,sizeof o->version,"0.2.0"); return KEROSENE_OK;
 }
 extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* a){
  if(!a||a->abi_major!=1||a->abi_minor<3||!KEROSENE_API_HAS(a,get_player_position)||!a->get_player_position||
- !a->get_data_dir||!a->menu_create||!a->add_action||!a->add_int||!a->log||!a->notify)return KEROSENE_UNSUPPORTED_ABI;
+ !a->get_data_dir||!a->menu_create||!a->add_action||!a->add_int||!a->add_list||!a->add_link||!a->log||!a->notify)return KEROSENE_UNSUPPORTED_ABI;
  api=a;tracked=-1;robbed=false;
  char data[4096]={};void* c=a->context;
  if(a->get_data_dir(c,data,sizeof data)!=KEROSENE_OK)return KEROSENE_ERROR;
  fs::path dir=fs::u8path(data);if(dir.filename().empty())dir=dir.parent_path();
  journal=dir/"observations.tsv";
  ifstream in(dir.parent_path().parent_path()/"locations.txt");parse(in);
- if(sites.empty()){logline("No Kerosene store markers in locations.txt");return KEROSENE_ERROR;}
- auto m=a->menu_create(c,"Robbery Reset - Diagnostics");
- if(!m)return KEROSENE_ERROR;
+ ops::loadNotes(dir);
+ auto mainPage=a->menu_create(c,"Illegal Operations");
+ if(!mainPage||!ops::build(a,mainPage))return KEROSENE_ERROR;
+ if(!sites.empty()){
+ auto m=a->menu_create(c,"Store Diagnostics");
+ if(!m||!a->add_link(c,mainPage,"Store Diagnostics","Separate 0.1 shop observations.",m))return KEROSENE_ERROR;
  if(!a->add_int(c,m,"Radius","2D map distance.",500,50,2000,50,"%d m",[](void*,int32_t v){radius=v;},nullptr)||
  !a->add_int(c,m,"Store #","Rank by current distance. Scan again after moving.",1,1,10,1,"%d",[](void*,int32_t v){choice=v;},nullptr))return KEROSENE_ERROR;
  auto add=[&](const char* n,const char* d,KeroActionFn fn){return a->add_action(c,m,n,d,fn,nullptr);};
@@ -133,8 +137,9 @@ extern "C" KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const Keros
  !add("Mark Unavailable","Record a failed retry at this store.",[](void*){mark("unavailable",false);})||
  !add("Mark Available Again","Record a successful retry and end tracking.",[](void*){mark("available",true);})||
  !add("Cancel Observation","Stop tracking this store.",cancel))return KEROSENE_ERROR;
+ }
  if(a->subscribe)for(auto type:{KEROSENE_EVENT_WANTED_CHANGED,KEROSENE_EVENT_SAVE_DONE,KEROSENE_EVENT_PLAYER_SPAWNED})
  if(!a->subscribe(c,type,event,nullptr))logline("Event unavailable: "+to_string(type));
- logline("Robbery Reset 0.1 ready: "+to_string(sites.size())+" store candidates, manual observations only");
+ logline("RR2 Illegal Operations 0.2 ready: 5 Kolt locations, "+to_string(sites.size())+" store candidates, manual observations only");
  return KEROSENE_OK;
 }

@@ -4,18 +4,30 @@ if(Get-Process -Name darner,game_scarlett_master -ErrorAction SilentlyContinue){
 $mods=Join-Path $env:USERPROFILE 'AppData\Local\darner\mods'
 $src=Join-Path $PSScriptRoot 'RobberyReset.asi'
 $dst=Join-Path $mods 'RobberyReset.asi'
-$hash='9D7C22AF32AF5E7193327E16410866DBD5C9A1F9C4ED7F29946AC925B44A1A2C'
+$old='9D7C22AF32AF5E7193327E16410866DBD5C9A1F9C4ED7F29946AC925B44A1A2C'
+$hash='67997F56C05DD5CD4FE56E344B0970B9109B510D2FB57648AB7353BAE4155A29'
+$upgrade=$false
 if(Test-Path -LiteralPath $dst){
+ $current=(Get-FileHash -LiteralPath $dst).Hash
+ if(!$Remove -and $current -eq $old){$upgrade=$true}
+ else{
  if((Get-FileHash -LiteralPath $dst).Hash -ne $hash){throw 'Different plugin already present. No changes.'}
  if($Remove){Remove-Item -LiteralPath $dst; 'Removed addon. Observation logs kept.'}else{'Already installed.'}
  return
+ }
 }
 if($Remove){'Already removed.';return}
 if((Get-FileHash -LiteralPath $src).Hash -ne $hash){throw 'Unexpected build.'}
 if((Get-Item -LiteralPath "$mods\Kerosene.asi").VersionInfo.ProductVersion -ne '0.14.2-alpha'){throw 'Expected Kerosene 0.14.2-alpha'}
-foreach($item in @('ViceHook.dll','Kerosene\locations.txt')){
+foreach($item in @('ViceHook.dll')){
  if(!(Test-Path -LiteralPath "$mods\$item" -PathType Leaf)){throw "Missing $item"}
 }
-[IO.File]::Copy($src,$dst,$false)
+if($upgrade){
+ $tmp=Join-Path $mods ('RobberyReset-'+[guid]::NewGuid().ToString('N')+'.tmp')
+ [IO.File]::Copy($src,$tmp,$false)
+ if((Get-FileHash -LiteralPath $tmp).Hash -ne $hash){throw 'Staging failed'}
+ [IO.File]::Replace($tmp,$dst,$tmp+'.bak')
+ Write-Output "Old plugin retained at $tmp.bak"
+}else{[IO.File]::Copy($src,$dst,$false)}
 if((Get-FileHash -LiteralPath $dst).Hash -ne $hash){throw 'Copy verification failed'}
-'Installed Robbery Reset 0.1. Open F6 > Addons > Robbery Reset - Diagnostics.'
+'Installed Robbery Reset 0.2. Open F6 > Addons > Illegal Operations.'
